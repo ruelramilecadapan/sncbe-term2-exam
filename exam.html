@@ -238,8 +238,7 @@ button:disabled {
 const studentName = localStorage.getItem("studentName") || "";
 const subject = localStorage.getItem("subject") || "";
 const section = localStorage.getItem("section") || "";
-const subjectTeacher =
-    localStorage.getItem("subjectTeacher") || "";
+const subjectTeacher = localStorage.getItem("subjectTeacher") || "";
 
 document.getElementById("studentName").textContent = studentName;
 document.getElementById("subject").textContent = subject;
@@ -383,8 +382,6 @@ function normalizePassage(passage) {
 
 // ======================================
 // SHUFFLE PASSAGE GROUPS
-// QUESTIONS WITH THE SAME PASSAGE
-// STAY TOGETHER
 // ======================================
 
 function shuffleQuestionGroups(database) {
@@ -429,8 +426,7 @@ function shuffleQuestionGroups(database) {
 
 function createNewSession(database) {
 
-    const randomizedQuestions =
-        shuffleQuestionGroups(database);
+    const randomizedQuestions = shuffleQuestionGroups(database);
 
     examSession = {
 
@@ -668,7 +664,6 @@ function escapeHTML(value) {
 
 // ======================================
 // DISPLAY QUESTIONS
-// PASSAGE GROUPS DISPLAYED TOGETHER
 // ======================================
 
 function displayQuestions() {
@@ -835,7 +830,7 @@ function restoreAnswers() {
 
 
 // ======================================
-// START TIMER USING SAVED DEADLINE
+// START TIMER
 // ======================================
 
 function startTimer() {
@@ -1065,7 +1060,7 @@ function checkAnswers() {
 
 // ======================================
 // SUBMIT EXAMINATION
-// WITH GOOGLE SHEETS INTEGRATION
+// GOOGLE SHEETS INTEGRATION
 // ======================================
 
 async function submitExam(autoSubmit) {
@@ -1078,12 +1073,8 @@ async function submitExam(autoSubmit) {
 
         examQuestions.forEach((item, index) => {
 
-            if (
-                examSession.answers[index] === undefined
-            ) {
-
+            if (examSession.answers[index] === undefined) {
                 unanswered.push(index + 1);
-
             }
 
         });
@@ -1221,8 +1212,8 @@ async function submitExam(autoSubmit) {
             "Unable to send result. Check your internet connection and retry.";
 
         alert(
-            "Your result could not be sent to the database. " +
-            "Please check your internet connection and try submitting again."
+            "Your result could not be sent. " +
+            "Please check your internet connection and try again."
         );
 
     }
