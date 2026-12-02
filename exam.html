@@ -259,6 +259,9 @@ let examSubmitted = false;
 
 const SESSION_KEY = "SNCBE_EXAM_SESSION_V1";
 
+const APPS_SCRIPT_URL =
+"https://script.google.com/macros/s/AKfycbyhYNIyFa0s_v6ySOUQX4DEG1S--vzm1fYV6Fdrpc_qDtJLxArozcDw4x0L8vbS3cNl/exec";
+
 let examSession = null;
 
 const MAX_WARNINGS = 3;
@@ -393,8 +396,6 @@ function shuffleQuestionGroups(database) {
 
         const passageKey = normalizePassage(item.passage);
 
-        // Questions without passage remain individual questions.
-
         if (passageKey === "") {
 
             groups.push([item]);
@@ -415,11 +416,7 @@ function shuffleQuestionGroups(database) {
 
     });
 
-    // Randomize the groups, not the individual questions.
-
     const shuffledGroups = shuffleArray(groups);
-
-    // Preserve the original question order inside each group.
 
     return shuffledGroups.flat();
 
@@ -482,13 +479,21 @@ function saveSession() {
             JSON.stringify(examSession)
         );
 
-        document.getElementById("saveStatus").textContent =
-            "Answers and progress saved in this browser.";
+        const saveStatus = document.getElementById("saveStatus");
+
+        if (saveStatus) {
+            saveStatus.textContent =
+                "Answers and progress saved in this browser.";
+        }
 
     } catch (error) {
 
-        document.getElementById("saveStatus").textContent =
-            "Autosave error. Please notify your teacher.";
+        const saveStatus = document.getElementById("saveStatus");
+
+        if (saveStatus) {
+            saveStatus.textContent =
+                "Autosave error. Please notify your teacher.";
+        }
 
     }
 
@@ -1060,9 +1065,10 @@ function checkAnswers() {
 
 // ======================================
 // SUBMIT EXAMINATION
+// WITH GOOGLE SHEETS INTEGRATION
 // ======================================
 
-function submitExam(autoSubmit) {
+async function submitExam(autoSubmit) {
 
     if (examQuestions.length === 0 || examSubmitted) return;
 
@@ -1107,6 +1113,14 @@ function submitExam(autoSubmit) {
 
     clearInterval(timerInterval);
 
+    const submitButton = document.getElementById("submitButton");
+
+    submitButton.disabled = true;
+    submitButton.textContent = "SUBMITTING RESULTS...";
+
+    document.getElementById("saveStatus").textContent =
+        "Sending examination result to the database...";
+
     let score = 0;
 
     examQuestions.forEach((item, index) => {
@@ -1124,7 +1138,7 @@ function submitExam(autoSubmit) {
 
     });
 
-    // SAVE FINAL EXAMINATION INFORMATION
+    // SAVE FINAL EXAMINATION INFORMATION LOCALLY
 
     localStorage.setItem("score", score);
     localStorage.setItem("total", examQuestions.length);
@@ -1149,9 +1163,69 @@ function submitExam(autoSubmit) {
 
     saveSession();
 
-    document.getElementById("submitButton").disabled = true;
+    // PREPARE DATA FOR GOOGLE SHEETS
 
-    window.location.href = "result.html";
+    const resultData = {
+
+        studentName: studentName,
+        subject: subject,
+        section: section,
+        subjectTeacher: subjectTeacher,
+        score: score,
+        total: examQuestions.length,
+        warnings: examSession.warnings || 0,
+        flaggedForReview: examSession.flaggedForReview ? "YES" : "NO"
+
+    };
+
+    // SEND RESULT TO GOOGLE APPS SCRIPT
+
+    try {
+
+        await fetch(APPS_SCRIPT_URL, {
+
+            method: "POST",
+
+            mode: "no-cors",
+
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+
+            body: JSON.stringify(resultData)
+
+        });
+
+        document.getElementById("saveStatus").textContent =
+            "Submission request sent. Opening result page...";
+
+        window.location.href = "result.html";
+
+    } catch (error) {
+
+        console.error("Database submission error:", error);
+
+        examSubmitted = false;
+
+        examSession.status = "in_progress";
+
+        delete examSession.submittedAt;
+        delete examSession.finalScore;
+
+        saveSession();
+
+        submitButton.disabled = false;
+        submitButton.textContent = "RETRY SUBMISSION";
+
+        document.getElementById("saveStatus").textContent =
+            "Unable to send result. Check your internet connection and retry.";
+
+        alert(
+            "Your result could not be sent to the database. " +
+            "Please check your internet connection and try submitting again."
+        );
+
+    }
 
 }
 
