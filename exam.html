@@ -361,68 +361,6 @@ function shuffleArray(array) {
     }
 
     return shuffled;
-
-}
-
-
-// ======================================
-// NORMALIZE PASSAGE TEXT
-// ======================================
-
-function normalizePassage(passage) {
-
-    return passage
-        ? String(passage).trim().replace(/\s+/g, " ")
-        : "";
-
-}
-
-
-// ======================================
-// SHUFFLE PASSAGE GROUPS
-// QUESTIONS WITH THE SAME PASSAGE
-// STAY TOGETHER
-// ======================================
-
-function shuffleQuestionGroups(database) {
-
-    const groups = [];
-    const passageGroups = new Map();
-
-    database.forEach(item => {
-
-        const passageKey = normalizePassage(item.passage);
-
-        // Questions without passage remain individual questions.
-
-        if (passageKey === "") {
-
-            groups.push([item]);
-
-        } else if (passageGroups.has(passageKey)) {
-
-            passageGroups.get(passageKey).push(item);
-
-        } else {
-
-            const newGroup = [item];
-
-            passageGroups.set(passageKey, newGroup);
-
-            groups.push(newGroup);
-
-        }
-
-    });
-
-    // Randomize the groups, not the individual questions.
-
-    const shuffledGroups = shuffleArray(groups);
-
-    // Preserve the original question order inside each group.
-
-    return shuffledGroups.flat();
-
 }
 
 
@@ -432,8 +370,7 @@ function shuffleQuestionGroups(database) {
 
 function createNewSession(database) {
 
-    const randomizedQuestions =
-        shuffleQuestionGroups(database);
+    const randomizedQuestions = shuffleArray(database);
 
     examSession = {
 
@@ -663,7 +600,8 @@ function escapeHTML(value) {
 
 // ======================================
 // DISPLAY QUESTIONS
-// PASSAGE GROUPS DISPLAYED TOGETHER
+// IDENTICAL CONSECUTIVE PASSAGES
+// DISPLAYED ONLY ONCE
 // ======================================
 
 function displayQuestions() {
@@ -678,7 +616,9 @@ function displayQuestions() {
 
         const item = examQuestions[index];
 
-        const currentPassage = normalizePassage(item.passage);
+        const currentPassage = item.passage
+            ? item.passage.trim()
+            : "";
 
         if (currentPassage !== "") {
 
@@ -687,9 +627,9 @@ function displayQuestions() {
 
             while (groupEnd + 1 < examQuestions.length) {
 
-                const nextPassage = normalizePassage(
-                    examQuestions[groupEnd + 1].passage
-                );
+                const nextPassage = examQuestions[groupEnd + 1].passage
+                    ? examQuestions[groupEnd + 1].passage.trim()
+                    : "";
 
                 if (nextPassage !== currentPassage) break;
 
@@ -719,7 +659,7 @@ function displayQuestions() {
                     <div class="passage-title">
                         ${escapeHTML(instruction)}
                     </div>
-                    <div>${escapeHTML(item.passage)}</div>
+                    <div>${escapeHTML(currentPassage)}</div>
                 </div>
             `;
 
@@ -969,13 +909,19 @@ function recordTabSwitch() {
 // ANTI-COPYING RESTRICTIONS
 // ======================================
 
+// Disable text selection through CSS and selection events
+
 document.addEventListener("selectstart", function(event) {
     event.preventDefault();
 });
 
+// Disable right-click context menu
+
 document.addEventListener("contextmenu", function(event) {
     event.preventDefault();
 });
+
+// Block common copy, cut, and paste actions
 
 document.addEventListener("copy", function(event) {
     event.preventDefault();
@@ -988,6 +934,8 @@ document.addEventListener("cut", function(event) {
 document.addEventListener("paste", function(event) {
     event.preventDefault();
 });
+
+// Block common keyboard shortcuts used for copying and inspecting
 
 document.addEventListener("keydown", function(event) {
 
