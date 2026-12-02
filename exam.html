@@ -1,0 +1,1109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNCBE TERM 2 EXAMINATION</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f5f5f5;
+    padding: 20px;
+    margin: 0;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.logo {
+    width: 90px;
+}
+
+h1 {
+    color: #00695c;
+    font-size: 24px;
+}
+
+.student-info {
+    background: #e0f2f1;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    line-height: 1.8;
+}
+
+.timer {
+    background: #fff3cd;
+    color: #856404;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    border: 1px solid #ffeeba;
+}
+
+.timer.warning {
+    background: #f8d7da;
+    color: #721c24;
+    border-color: #f5c6cb;
+}
+
+.passage {
+    background: #eef7ff;
+    padding: 18px;
+    margin: 20px 0 12px;
+    border-left: 5px solid #2196F3;
+    border-radius: 6px;
+    line-height: 1.7;
+}
+
+.passage-title {
+    font-weight: bold;
+    color: #1565c0;
+    margin-bottom: 10px;
+}
+
+.question {
+    border: 1px solid #ddd;
+    padding: 18px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+}
+
+.question-number {
+    font-weight: bold;
+    line-height: 1.6;
+}
+
+.choice {
+    display: block;
+    padding: 9px;
+    cursor: pointer;
+    line-height: 1.5;
+    border-radius: 5px;
+}
+
+.choice:hover {
+    background: #f1f8e9;
+}
+
+.choice input {
+    margin-right: 8px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    background: #00695c;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: gray;
+}
+
+#message {
+    text-align: center;
+    padding: 20px;
+    font-weight: bold;
+}
+
+.hidden {
+    display: none;
+}
+
+#saveStatus {
+    text-align: center;
+    color: #00695c;
+    font-size: 13px;
+    margin: 10px 0 18px;
+}
+
+.warning-info {
+    background: #fff8e1;
+    border: 1px solid #ffecb3;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 13px;
+}
+
+#resumeNotice {
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    text-align: center;
+    display: none;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 8px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 19px;
+    }
+
+    .question {
+        padding: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <img src="logo.jpg" class="logo" alt="School Logo">
+        <h1>SABLAYAN NATIONAL COMPREHENSIVE HIGH SCHOOL</h1>
+        <h2>BONIFACIA EXTENSION</h2>
+        <h3>TERM 2 EXAMINATION</h3>
+    </div>
+
+    <div class="student-info">
+        <b>Name:</b> <span id="studentName"></span><br>
+        <b>Subject:</b> <span id="subject"></span><br>
+        <b>Subject Teacher:</b> <span id="subjectTeacher"></span><br>
+        <b>Section:</b> <span id="section"></span>
+    </div>
+
+    <div id="resumeNotice">
+        Your previous examination session has been restored.
+        Continue answering your remaining questions.
+    </div>
+
+    <div id="message">Loading examination questions...</div>
+
+    <div id="examArea" class="hidden">
+
+        <div class="timer" id="timer">
+            TIME LEFT: <span id="timeLeft">90:00</span>
+        </div>
+
+        <div class="warning-info">
+            <b>Examination Reminder:</b>
+            Stay on the examination tab. Tab switching will be recorded.
+            Three warnings will flag your examination for teacher review.
+        </div>
+
+        <div id="saveStatus">Autosave is active.</div>
+
+        <div id="questions"></div>
+
+        <button id="submitButton" onclick="checkAnswers()">
+            SUBMIT EXAMINATION
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+// ======================================
+// STUDENT INFORMATION
+// ======================================
+
+const studentName = localStorage.getItem("studentName") || "";
+const subject = localStorage.getItem("subject") || "";
+const section = localStorage.getItem("section") || "";
+const subjectTeacher =
+    localStorage.getItem("subjectTeacher") || "";
+
+document.getElementById("studentName").textContent = studentName;
+document.getElementById("subject").textContent = subject;
+document.getElementById("subjectTeacher").textContent = subjectTeacher;
+document.getElementById("section").textContent = section;
+
+
+// ======================================
+// EXAMINATION SETTINGS
+// ======================================
+
+let examQuestions = [];
+let examDuration = 90;
+let remainingSeconds = 0;
+let timerInterval = null;
+let examSubmitted = false;
+
+const SESSION_KEY = "SNCBE_EXAM_SESSION_V1";
+
+let examSession = null;
+
+const MAX_WARNINGS = 3;
+
+
+// ======================================
+// SUBJECT FILES AND TIMER CONFIGURATION
+// ======================================
+
+const subjectFiles = {
+
+    "SCIENCE 7": {
+        file: "js/science7.js",
+        variable: "SCIENCE7",
+        minutes: 90
+    },
+
+    "SCIENCE 9": {
+        file: "js/science9.js",
+        variable: "SCIENCE9",
+        minutes: 90
+    },
+
+    "SCIENCE 10": {
+        file: "js/science10.js",
+        variable: "SCIENCE10",
+        minutes: 90
+    },
+
+    "MUSIC AND ARTS 10": {
+        file: "js/music_arts10.js",
+        variable: "MUSICARTS10",
+        minutes: 45
+    },
+
+    "MAPEH 10 - MUSIC AND ARTS": {
+        file: "js/music_arts10.js",
+        variable: "MUSICARTS10",
+        minutes: 45
+    },
+
+    "MUSIC AND ARTS": {
+        file: "js/music_arts10.js",
+        variable: "MUSICARTS10",
+        minutes: 45
+    },
+
+    "PE AND HEALTH 10": {
+        file: "js/pe_health10.js",
+        variable: "PEHEALTH10",
+        minutes: 45
+    },
+
+    "MAPEH 10 - PE AND HEALTH": {
+        file: "js/pe_health10.js",
+        variable: "PEHEALTH10",
+        minutes: 45
+    },
+
+    "PE AND HEALTH": {
+        file: "js/pe_health10.js",
+        variable: "PEHEALTH10",
+        minutes: 45
+    }
+
+};
+
+
+// ======================================
+// VALIDATE STUDENT INFORMATION
+// ======================================
+
+if (!studentName || !subject || !section) {
+
+    alert("Student information missing. Please start again.");
+    window.location.replace("index.html");
+
+} else {
+
+    loadExam();
+
+}
+
+
+// ======================================
+// RANDOMIZER
+// ======================================
+
+function shuffleArray(array) {
+
+    const shuffled = [...array];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [shuffled[i], shuffled[j]] =
+        [shuffled[j], shuffled[i]];
+
+    }
+
+    return shuffled;
+}
+
+
+// ======================================
+// CREATE STUDENT EXAM SESSION
+// ======================================
+
+function createNewSession(database) {
+
+    const randomizedQuestions = shuffleArray(database);
+
+    examSession = {
+
+        studentName: studentName,
+        subject: subject,
+        section: section,
+        subjectTeacher: subjectTeacher,
+
+        questions: randomizedQuestions.map(item => {
+
+            return {
+                passage: item.passage || "",
+                question: item.question,
+                choices: shuffleArray(item.choices),
+                answer: item.answer
+            };
+
+        }),
+
+        answers: {},
+        warnings: 0,
+        flaggedForReview: false,
+
+        startedAt: Date.now(),
+        deadline: Date.now() + (examDuration * 60 * 1000),
+
+        status: "in_progress"
+
+    };
+
+    saveSession();
+
+}
+
+
+// ======================================
+// SAVE EXAM SESSION
+// ======================================
+
+function saveSession() {
+
+    try {
+
+        localStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify(examSession)
+        );
+
+        document.getElementById("saveStatus").textContent =
+            "Answers and progress saved in this browser.";
+
+    } catch (error) {
+
+        document.getElementById("saveStatus").textContent =
+            "Autosave error. Please notify your teacher.";
+
+    }
+
+}
+
+
+// ======================================
+// LOAD SAVED SESSION
+// ======================================
+
+function restoreSession(database) {
+
+    const saved = localStorage.getItem(SESSION_KEY);
+
+    if (saved) {
+
+        try {
+
+            const parsed = JSON.parse(saved);
+
+            const sameStudent =
+                parsed.studentName === studentName &&
+                parsed.subject === subject &&
+                parsed.section === section &&
+                parsed.subjectTeacher === subjectTeacher;
+
+            const validSession =
+                Array.isArray(parsed.questions) &&
+                parsed.questions.length === database.length &&
+                parsed.status === "in_progress";
+
+            if (sameStudent && validSession) {
+
+                examSession = parsed;
+
+                document.getElementById("resumeNotice").style.display =
+                    "block";
+
+                return true;
+
+            }
+
+        } catch (error) {
+
+            console.error("Saved session could not be restored.", error);
+
+        }
+
+    }
+
+    createNewSession(database);
+
+    return false;
+
+}
+
+
+// ======================================
+// LOAD SELECTED SUBJECT
+// ======================================
+
+function loadExam() {
+
+    const selected = subjectFiles[subject.trim().toUpperCase()];
+
+    if (!selected) {
+
+        showMessage(
+            "The examination for " + subject +
+            " is not yet available. Please check the subject selection."
+        );
+
+        return;
+
+    }
+
+    examDuration = selected.minutes;
+
+    const script = document.createElement("script");
+
+    script.src = selected.file;
+
+    script.onload = function() {
+
+        const database = window[selected.variable];
+
+        if (!database) {
+
+            showMessage(
+                "Question database not found. Check your JS file variable name."
+            );
+
+            return;
+
+        }
+
+        if (!Array.isArray(database) || database.length === 0) {
+
+            showMessage("No examination questions available.");
+
+            return;
+
+        }
+
+        const valid = database.every(item =>
+            item.question &&
+            Array.isArray(item.choices) &&
+            item.choices.length === 4 &&
+            item.choices.includes(item.answer)
+        );
+
+        if (!valid) {
+
+            showMessage("Invalid question format in database.");
+
+            return;
+
+        }
+
+        const restored = restoreSession(database);
+
+        examQuestions = examSession.questions;
+
+        displayQuestions();
+
+        restoreAnswers();
+
+        startTimer();
+
+        if (restored) {
+            console.log("Previous examination session restored.");
+        }
+
+    };
+
+    script.onerror = function() {
+
+        showMessage(
+            "Unable to load " + selected.file +
+            ". Check the file location and filename."
+        );
+
+    };
+
+    document.body.appendChild(script);
+
+}
+
+
+// ======================================
+// ESCAPE HTML CONTENT
+// ======================================
+
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, function(char) {
+
+        const replacements = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return replacements[char];
+
+    });
+
+}
+
+
+// ======================================
+// DISPLAY QUESTIONS
+// IDENTICAL CONSECUTIVE PASSAGES
+// DISPLAYED ONLY ONCE
+// ======================================
+
+function displayQuestions() {
+
+    const container = document.getElementById("questions");
+
+    container.innerHTML = "";
+
+    let index = 0;
+
+    while (index < examQuestions.length) {
+
+        const item = examQuestions[index];
+
+        const currentPassage = item.passage
+            ? item.passage.trim()
+            : "";
+
+        if (currentPassage !== "") {
+
+            let groupStart = index;
+            let groupEnd = index;
+
+            while (groupEnd + 1 < examQuestions.length) {
+
+                const nextPassage = examQuestions[groupEnd + 1].passage
+                    ? examQuestions[groupEnd + 1].passage.trim()
+                    : "";
+
+                if (nextPassage !== currentPassage) break;
+
+                groupEnd++;
+
+            }
+
+            const firstNumber = groupStart + 1;
+            const lastNumber = groupEnd + 1;
+
+            let instruction = "";
+
+            if (firstNumber === lastNumber) {
+
+                instruction = "Read the passage and answer Question " +
+                    firstNumber + ".";
+
+            } else {
+
+                instruction = "Read the passage carefully and answer Questions " +
+                    firstNumber + "–" + lastNumber + ".";
+
+            }
+
+            container.innerHTML += `
+                <div class="passage">
+                    <div class="passage-title">
+                        ${escapeHTML(instruction)}
+                    </div>
+                    <div>${escapeHTML(currentPassage)}</div>
+                </div>
+            `;
+
+            for (let i = groupStart; i <= groupEnd; i++) {
+
+                container.innerHTML += createQuestionHTML(
+                    examQuestions[i],
+                    i
+                );
+
+            }
+
+            index = groupEnd + 1;
+
+        } else {
+
+            container.innerHTML += createQuestionHTML(item, index);
+
+            index++;
+
+        }
+
+    }
+
+    document.getElementById("message").textContent =
+        examQuestions.length + " questions successfully loaded.";
+
+    document.getElementById("examArea").classList.remove("hidden");
+
+}
+
+
+// ======================================
+// CREATE INDIVIDUAL QUESTION HTML
+// ======================================
+
+function createQuestionHTML(item, index) {
+
+    let html = `
+        <div class="question">
+
+            <p class="question-number">
+                ${index + 1}. ${escapeHTML(item.question)}
+            </p>
+    `;
+
+    item.choices.forEach((choice, choiceIndex) => {
+
+        html += `
+            <label class="choice">
+                <input
+                    type="radio"
+                    name="q${index}"
+                    value="${choiceIndex}"
+                    onchange="saveAnswer(${index}, ${choiceIndex})">
+                ${escapeHTML(choice)}
+            </label>
+        `;
+
+    });
+
+    html += "</div>";
+
+    return html;
+
+}
+
+
+// ======================================
+// AUTOSAVE ANSWER
+// ======================================
+
+function saveAnswer(questionIndex, choiceIndex) {
+
+    if (examSubmitted || !examSession) return;
+
+    examSession.answers[questionIndex] = choiceIndex;
+
+    saveSession();
+
+}
+
+
+// ======================================
+// RESTORE PREVIOUS ANSWERS
+// ======================================
+
+function restoreAnswers() {
+
+    if (!examSession || !examSession.answers) return;
+
+    Object.keys(examSession.answers).forEach(questionIndex => {
+
+        const choiceIndex = examSession.answers[questionIndex];
+
+        const selected = document.querySelector(
+            'input[name="q' + questionIndex + '"][value="' +
+            choiceIndex + '"]'
+        );
+
+        if (selected) {
+            selected.checked = true;
+        }
+
+    });
+
+}
+
+
+// ======================================
+// START TIMER USING SAVED DEADLINE
+// ======================================
+
+function startTimer() {
+
+    remainingSeconds = Math.max(
+        0,
+        Math.ceil((examSession.deadline - Date.now()) / 1000)
+    );
+
+    updateTimerDisplay();
+
+    if (remainingSeconds <= 0) {
+
+        submitExam(true);
+
+        return;
+
+    }
+
+    timerInterval = setInterval(function() {
+
+        remainingSeconds = Math.max(
+            0,
+            Math.ceil((examSession.deadline - Date.now()) / 1000)
+        );
+
+        updateTimerDisplay();
+
+        if (remainingSeconds <= 0) {
+
+            clearInterval(timerInterval);
+
+            alert(
+                "Time is up! Your examination will be submitted automatically."
+            );
+
+            submitExam(true);
+
+        }
+
+    }, 1000);
+
+}
+
+
+// ======================================
+// UPDATE TIMER DISPLAY
+// ======================================
+
+function updateTimerDisplay() {
+
+    const minutes = Math.floor(remainingSeconds / 60);
+    const seconds = remainingSeconds % 60;
+
+    document.getElementById("timeLeft").textContent =
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0");
+
+    const timer = document.getElementById("timer");
+
+    if (remainingSeconds <= 300) {
+        timer.classList.add("warning");
+    }
+
+}
+
+
+// ======================================
+// TAB SWITCH MONITORING
+// ======================================
+
+document.addEventListener("visibilitychange", function() {
+
+    if (
+        document.hidden &&
+        examSession &&
+        !examSubmitted &&
+        examSession.status === "in_progress"
+    ) {
+
+        recordTabSwitch();
+
+    }
+
+});
+
+
+function recordTabSwitch() {
+
+    if (!examSession || examSubmitted) return;
+
+    examSession.warnings =
+        Number(examSession.warnings || 0) + 1;
+
+    if (examSession.warnings >= MAX_WARNINGS) {
+
+        examSession.flaggedForReview = true;
+
+    }
+
+    saveSession();
+
+    const count = examSession.warnings;
+
+    if (count === 1) {
+
+        alert(
+            "WARNING 1 OF 3\n\n" +
+            "You have left the examination page!\n\n" +
+            "Please stay on the examination tab. Your activity has been recorded."
+        );
+
+    } else if (count === 2) {
+
+        alert(
+            "WARNING 2 OF 3\n\n" +
+            "Second warning! Another tab switch has been detected.\n\n" +
+            "Please focus on your examination."
+        );
+
+    } else {
+
+        alert(
+            "FINAL WARNING\n\n" +
+            "Three tab switches have been recorded.\n\n" +
+            "Your examination has been flagged for teacher review. " +
+            "You may continue answering."
+        );
+
+    }
+
+}
+
+
+// ======================================
+// ANTI-COPYING RESTRICTIONS
+// ======================================
+
+// Disable text selection through CSS and selection events
+
+document.addEventListener("selectstart", function(event) {
+    event.preventDefault();
+});
+
+// Disable right-click context menu
+
+document.addEventListener("contextmenu", function(event) {
+    event.preventDefault();
+});
+
+// Block common copy, cut, and paste actions
+
+document.addEventListener("copy", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("cut", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("paste", function(event) {
+    event.preventDefault();
+});
+
+// Block common keyboard shortcuts used for copying and inspecting
+
+document.addEventListener("keydown", function(event) {
+
+    const key = event.key.toLowerCase();
+
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        ["c", "x", "v", "u", "s", "p"].includes(key)
+    ) {
+
+        event.preventDefault();
+
+    }
+
+    if (
+        event.key === "F12" ||
+        (event.ctrlKey && event.shiftKey && ["i", "j", "c"].includes(key))
+    ) {
+
+        event.preventDefault();
+
+    }
+
+});
+
+
+// ======================================
+// WARN BEFORE LEAVING PAGE
+// ======================================
+
+window.addEventListener("beforeunload", function(event) {
+
+    if (
+        examSession &&
+        !examSubmitted &&
+        examSession.status === "in_progress"
+    ) {
+
+        saveSession();
+
+        event.preventDefault();
+        event.returnValue = "";
+
+    }
+
+});
+
+
+// ======================================
+// SHOW ERROR MESSAGE
+// ======================================
+
+function showMessage(text) {
+
+    document.getElementById("message").textContent = text;
+
+}
+
+
+// ======================================
+// MANUAL SUBMISSION
+// ======================================
+
+function checkAnswers() {
+
+    submitExam(false);
+
+}
+
+
+// ======================================
+// SUBMIT EXAMINATION
+// ======================================
+
+function submitExam(autoSubmit) {
+
+    if (examQuestions.length === 0 || examSubmitted) return;
+
+    if (!autoSubmit) {
+
+        const unanswered = [];
+
+        examQuestions.forEach((item, index) => {
+
+            if (
+                examSession.answers[index] === undefined
+            ) {
+
+                unanswered.push(index + 1);
+
+            }
+
+        });
+
+        if (unanswered.length > 0) {
+
+            const confirmSubmit = confirm(
+                "You have " + unanswered.length +
+                " unanswered questions. Submit anyway?"
+            );
+
+            if (!confirmSubmit) return;
+
+        } else {
+
+            const confirmSubmit = confirm(
+                "Are you sure you want to submit your examination?"
+            );
+
+            if (!confirmSubmit) return;
+
+        }
+
+    }
+
+    examSubmitted = true;
+
+    clearInterval(timerInterval);
+
+    let score = 0;
+
+    examQuestions.forEach((item, index) => {
+
+        const selectedChoiceIndex = examSession.answers[index];
+
+        if (
+            selectedChoiceIndex !== undefined &&
+            item.choices[selectedChoiceIndex] === item.answer
+        ) {
+
+            score++;
+
+        }
+
+    });
+
+    // SAVE FINAL EXAMINATION INFORMATION
+
+    localStorage.setItem("score", score);
+    localStorage.setItem("total", examQuestions.length);
+
+    localStorage.setItem("examSubject", subject);
+    localStorage.setItem("examSection", section);
+    localStorage.setItem("examSubjectTeacher", subjectTeacher);
+
+    localStorage.setItem(
+        "examWarnings",
+        examSession.warnings || 0
+    );
+
+    localStorage.setItem(
+        "examFlaggedForReview",
+        examSession.flaggedForReview ? "YES" : "NO"
+    );
+
+    examSession.status = "submitted";
+    examSession.submittedAt = Date.now();
+    examSession.finalScore = score;
+
+    saveSession();
+
+    document.getElementById("submitButton").disabled = true;
+
+    window.location.href = "result.html";
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERM 2 EXAMINATION</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.6)),
+        url("school bg.jpg") center/cover fixed;
+}
+
+.container {
+    width: 100%;
+    max-width: 650px;
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 5px 25px rgba(0,0,0,.3);
+}
+
+.logo {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+    margin-bottom: 12px;
+}
+
+h1 {
+    color: #00695c;
+    font-size: 25px;
+    margin-bottom: 5px;
+}
+
+.school {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.extension {
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+h2 {
+    color: #00695c;
+    margin-bottom: 15px;
+}
+
+.instructions {
+    background: #e0f2f1;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    text-align: left;
+    line-height: 1.5;
+    font-size: 14px;
+}
+
+input, select {
+    width: 100%;
+    padding: 13px;
+    margin: 9px 0;
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    font-size: 16px;
+    background: white;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #00695c;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #004d40;
+}
+
+.hidden {
+    display: none;
+}
+
+.small-note {
+    font-size: 12px;
+    color: #666;
+    margin-top: 15px;
+}
+
+@media(max-width: 480px) {
+    .container {
+        padding: 22px 17px;
+    }
+
+    h1 {
+        font-size: 21px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <img src="logo.jpg" alt="School Logo" class="logo">
+
+    <h1>TERM 2 EXAMINATION</h1>
+    <p class="school">SABLAYAN NATIONAL COMPREHENSIVE HIGH SCHOOL</p>
+    <p class="extension">BONIFACIA EXTENSION</p>
+
+    <!-- STEP 1: SUBJECT AND ACCESS CODE -->
+
+    <div id="step1">
+
+        <h2>Examination Access</h2>
+
+        <div class="instructions">
+            <strong>Instructions:</strong><br>
+            1. Select the subject you are going to take.<br>
+            2. Enter the correct access code provided by your teacher.<br>
+            3. Make sure that you selected the correct subject before proceeding.
+        </div>
+
+        <select id="subject">
+            <option value="">-- Select Subject --</option>
+            <option value="SCIENCE 7">SCIENCE 7</option>
+            <option value="SCIENCE 9">SCIENCE 9</option>
+            <option value="SCIENCE 10">SCIENCE 10</option>
+            <option value="MUSIC AND ARTS 10">MUSIC AND ARTS 10</option>
+            <option value="PE AND HEALTH 10">PE AND HEALTH 10</option>
+        </select>
+
+        <input
+            type="password"
+            id="accessCode"
+            placeholder="Enter Subject Access Code"
+            autocomplete="off"
+        >
+
+        <button type="button" onclick="checkCode()">
+            Proceed
+        </button>
+
+    </div>
+
+
+    <!-- STEP 2: STUDENT INFORMATION -->
+
+    <div id="step2" class="hidden">
+
+        <h2>Student Information</h2>
+
+        <div class="instructions">
+            Please provide the correct information before starting the examination.
+        </div>
+
+        <input
+            type="text"
+            id="studentName"
+            placeholder="Enter Full Name"
+            autocomplete="name"
+        >
+
+        <input
+            type="text"
+            id="subjectTeacher"
+            placeholder="Enter Subject Teacher's Name"
+            autocomplete="off"
+        >
+
+        <select id="section">
+            <option value="">-- Select Section --</option>
+            <option value="FORTITUDE">FORTITUDE</option>
+            <option value="PATIENCE">PATIENCE</option>
+            <option value="EMPATHY">EMPATHY</option>
+        </select>
+
+        <button type="button" onclick="startExam()">
+            Start Examination
+        </button>
+
+        <p class="small-note">
+            Please check your information before proceeding.
+        </p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+// ======================================
+// SUBJECT ACCESS CODES
+// ======================================
+
+const SUBJECT_CODES = {
+
+    "SCIENCE 7": "SCI7-2026",
+    "SCIENCE 9": "SCI9-2026",
+    "SCIENCE 10": "SCI10-2026",
+    "MUSIC AND ARTS 10": "MA10-2026",
+    "PE AND HEALTH 10": "PH10-2026"
+
+};
+
+
+// ======================================
+// CHECK ACCESS CODE
+// ======================================
+
+function checkCode() {
+
+    const subject = document.getElementById("subject").value;
+
+    const code = document
+        .getElementById("accessCode")
+        .value
+        .trim();
+
+    if (subject === "") {
+
+        alert("Please select a subject.");
+        return;
+
+    }
+
+    if (code === "") {
+
+        alert("Please enter the access code.");
+        return;
+
+    }
+
+    if (SUBJECT_CODES[subject] !== code) {
+
+        alert("Incorrect access code for the selected subject.");
+        return;
+
+    }
+
+    localStorage.setItem("subject", subject);
+
+    document.getElementById("step1").classList.add("hidden");
+
+    document.getElementById("step2").classList.remove("hidden");
+
+}
+
+
+// ======================================
+// START EXAMINATION
+// ======================================
+
+function startExam() {
+
+    const studentName = document
+        .getElementById("studentName")
+        .value
+        .trim();
+
+    const subjectTeacher = document
+        .getElementById("subjectTeacher")
+        .value
+        .trim();
+
+    const section = document
+        .getElementById("section")
+        .value;
+
+    const subject = localStorage.getItem("subject");
+
+
+    if (!subject) {
+
+        alert("Please select and verify your subject first.");
+        return;
+
+    }
+
+    if (studentName === "") {
+
+        alert("Please enter your full name.");
+        return;
+
+    }
+
+    if (subjectTeacher === "") {
+
+        alert("Please enter the subject teacher's name.");
+        return;
+
+    }
+
+    if (section === "") {
+
+        alert("Please select your section.");
+        return;
+
+    }
+
+
+    // SAVE STUDENT INFORMATION
+
+    localStorage.setItem("studentName", studentName);
+    localStorage.setItem("subjectTeacher", subjectTeacher);
+    localStorage.setItem("section", section);
+    localStorage.setItem("subject", subject);
+
+
+    // CLEAR PREVIOUS EXAMINATION SESSION
+
+    localStorage.removeItem("SNCBE_EXAM_SESSION_V1");
+
+    localStorage.removeItem("score");
+    localStorage.removeItem("total");
+
+    localStorage.removeItem("examSubject");
+    localStorage.removeItem("examSection");
+    localStorage.removeItem("examSubjectTeacher");
+
+    localStorage.removeItem("examWarnings");
+    localStorage.removeItem("examFlaggedForReview");
+
+
+    // GO TO EXAMINATION PAGE
+
+    window.location.href = "./exam.html";
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Student Examination Result</title>
+
+<style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f4f6;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    max-width: 850px;
+    width: 100%;
+    padding: 45px;
+    border-radius: 25px;
+    box-shadow: 0 0 25px rgba(0,0,0,.15);
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.logo {
+    width: 110px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    color: #00695c;
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+h2 {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.completed {
+    color: #00695c;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.info {
+    text-align: left;
+    font-size: 20px;
+    line-height: 2.1;
+    margin-bottom: 30px;
+}
+
+.score-heading {
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.score {
+    text-align: center;
+    font-size: 65px;
+    font-weight: bold;
+    color: #00695c;
+    margin: 20px 0 10px;
+}
+
+.percentage {
+    text-align: center;
+    font-size: 30px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.status {
+    text-align: center;
+    font-size: 30px;
+    font-weight: bold;
+    margin-bottom: 30px;
+}
+
+.pass {
+    color: green;
+}
+
+.fail {
+    color: red;
+}
+
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+button {
+    padding: 15px 30px;
+    background: #00695c;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #004d40;
+}
+
+.footer {
+    text-align: center;
+    color: #777;
+    font-size: 13px;
+    margin-top: 30px;
+    line-height: 1.6;
+}
+
+@media(max-width:600px) {
+
+    .card {
+        padding: 25px 20px;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    .info {
+        font-size: 17px;
+    }
+
+    .score {
+        font-size: 52px;
+    }
+
+    .percentage {
+        font-size: 25px;
+    }
+
+    .status {
+        font-size: 25px;
+    }
+
+    button {
+        width: 100%;
+    }
+
+}
+
+@media print {
+
+    body {
+        background: white;
+        padding: 0;
+    }
+
+    .card {
+        box-shadow: none;
+        max-width: 100%;
+        border-radius: 0;
+    }
+
+    .buttons {
+        display: none;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+    <!-- SCHOOL HEADER -->
+
+    <div class="header">
+
+        <img
+            src="logo.jpg"
+            class="logo"
+            alt="School Logo"
+        >
+
+        <h1>SNCBE TERM 2 EXAMINATION</h1>
+
+        <h2>EXAMINATION RESULT</h2>
+
+    </div>
+
+
+    <!-- EXAM STATUS -->
+
+    <div class="completed">
+        EXAM COMPLETED
+    </div>
+
+
+    <!-- STUDENT INFORMATION -->
+
+    <div class="info">
+
+        <p>
+            <strong>Name:</strong>
+            <span id="studentName"></span>
+        </p>
+
+        <p>
+            <strong>Grade / Subject:</strong>
+            <span id="subject"></span>
+        </p>
+
+        <p>
+            <strong>Section:</strong>
+            <span id="section"></span>
+        </p>
+
+    </div>
+
+
+    <!-- SCORE -->
+
+    <div class="score-heading">
+        SCORE
+    </div>
+
+    <div class="score" id="score">
+        0 / 0
+    </div>
+
+    <div class="percentage" id="percentage">
+        0%
+    </div>
+
+
+    <!-- PASS OR FAIL -->
+
+    <div class="status" id="status">
+        RESULT
+    </div>
+
+
+    <!-- BUTTONS -->
+
+    <div class="buttons">
+
+        <button onclick="window.print()">
+            PRINT RESULT
+        </button>
+
+        <button onclick="goHome()">
+            HOME
+        </button>
+
+    </div>
+
+
+    <!-- FOOTER -->
+
+    <div class="footer">
+
+        SABLAYAN NATIONAL COMPREHENSIVE HIGH SCHOOL<br>
+        BONIFACIA EXTENSION<br>
+        TERM 2 EXAMINATION
+
+    </div>
+
+</div>
+
+
+<script>
+
+// =================================
+// GET STUDENT INFORMATION
+// =================================
+
+const name =
+    localStorage.getItem("studentName") || "Not Available";
+
+const subject =
+    localStorage.getItem("subject") || "Not Available";
+
+const section =
+    localStorage.getItem("section") || "Not Available";
+
+
+// =================================
+// GET EXAMINATION SCORE
+// =================================
+
+const score =
+    Number(localStorage.getItem("score"));
+
+const total =
+    Number(localStorage.getItem("total"));
+
+
+// =================================
+// DISPLAY STUDENT INFORMATION
+// =================================
+
+document.getElementById("studentName").textContent = name;
+
+document.getElementById("subject").textContent = subject;
+
+document.getElementById("section").textContent = section;
+
+
+// =================================
+// COMPUTE PERCENTAGE
+// =================================
+
+const percentage =
+    total > 0 && Number.isFinite(score)
+        ? (score / total) * 100
+        : 0;
+
+
+// =================================
+// DISPLAY SCORE
+// =================================
+
+document.getElementById("score").textContent =
+    score + " / " + total;
+
+document.getElementById("percentage").textContent =
+    percentage.toFixed(0) + "%";
+
+
+// =================================
+// PASSING RATE: 75%
+// =================================
+
+const status =
+    document.getElementById("status");
+
+if (total > 0 && percentage >= 75) {
+
+    status.textContent = "PASSED ✓";
+
+    status.classList.add("pass");
+
+} else {
+
+    status.textContent = "FAILED";
+
+    status.classList.add("fail");
+
+}
+
+
+// =================================
+// HOME BUTTON
+// =================================
+
+function goHome() {
+
+    window.location.href = "index.html";
+
+}
+
+</script>
+
+</body>
+</html>
