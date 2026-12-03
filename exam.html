@@ -437,7 +437,14 @@ function createNewSession(database) {
 
         questions: randomizedQuestions.map(item => {
 
+            // Keep the original question-bank number so the same item
+            // can be matched across students even when questions are shuffled.
+            const originalIndex = database.indexOf(item);
+            const itemNumber = originalIndex >= 0 ? originalIndex + 1 : 0;
+
             return {
+                itemId: item.itemId || item.id || ("ITEM-" + itemNumber),
+                itemNumber: itemNumber,
                 passage: item.passage || "",
                 question: item.question,
                 choices: shuffleArray(item.choices),
@@ -524,6 +531,24 @@ function restoreSession(database) {
             if (sameStudent && validSession) {
 
                 examSession = parsed;
+
+                // Upgrade older saved sessions that were created before
+                // item IDs and original item numbers were added.
+                examSession.questions.forEach((item, index) => {
+                    if (!item.itemNumber || !item.itemId) {
+                        const originalIndex = database.findIndex(
+                            bankItem => bankItem.question === item.question
+                        );
+                        const stableNumber = originalIndex >= 0
+                            ? originalIndex + 1
+                            : index + 1;
+
+                        item.itemNumber = item.itemNumber || stableNumber;
+                        item.itemId = item.itemId || ("ITEM-" + stableNumber);
+                    }
+                });
+
+                saveSession();
 
                 document.getElementById("resumeNotice").style.display =
                     "block";
@@ -1156,6 +1181,25 @@ async function submitExam(autoSubmit) {
 
     // PREPARE DATA FOR GOOGLE SHEETS
 
+    const answerDetails = examQuestions.map((item, index) => {
+
+        const selectedChoiceIndex = examSession.answers[index];
+        const selectedAnswer = selectedChoiceIndex === undefined
+            ? ""
+            : item.choices[selectedChoiceIndex];
+
+        return {
+            itemNumber: item.itemNumber || index + 1,
+            itemId: String(item.itemId || ("ITEM-" + (item.itemNumber || index + 1))),
+            passage: item.passage || "",
+            question: item.question,
+            choices: item.choices,
+            selectedAnswer: selectedAnswer,
+            correctAnswer: item.answer
+        };
+
+    });
+
     const resultData = {
 
         studentName: studentName,
@@ -1165,7 +1209,8 @@ async function submitExam(autoSubmit) {
         score: score,
         total: examQuestions.length,
         warnings: examSession.warnings || 0,
-        flaggedForReview: examSession.flaggedForReview ? "YES" : "NO"
+        flaggedForReview: examSession.flaggedForReview ? "YES" : "NO",
+        answerDetails: answerDetails
 
     };
 
