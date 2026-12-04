@@ -49,6 +49,7 @@ h1 {
     border-radius: 8px;
     margin-bottom: 20px;
     line-height: 1.8;
+    overflow-wrap: anywhere;
 }
 
 .score {
@@ -115,7 +116,9 @@ button:hover {
 
 <div class="container">
     <h1>EXAMINATION RESULT</h1>
-    <p class="subtitle">Sablayan National Comprehensive High School – Bonifacia Extension</p>
+    <p class="subtitle">
+        Sablayan National Comprehensive High School – Bonifacia Extension
+    </p>
 
     <div class="details">
         <div><strong>Student Name:</strong> <span id="studentName">-</span></div>
@@ -130,7 +133,8 @@ button:hover {
     <div class="status" id="status"></div>
 
     <div class="notice">
-        Your submission request has been sent. The teacher will verify the recorded result in the examination database.
+        Your score is displayed for your reference. The teacher will verify
+        the recorded result in the examination database.
     </div>
 
     <button onclick="window.print()">PRINT RESULT</button>
@@ -138,13 +142,56 @@ button:hover {
 </div>
 
 <script>
-const studentName = localStorage.getItem("studentName") || "-";
-const section = localStorage.getItem("section") || "-";
-const subject = localStorage.getItem("examSubject") || localStorage.getItem("subject") || "-";
-const teacher = localStorage.getItem("subjectTeacher") || "-";
+function getPendingSubmission() {
+    try {
+        const saved = localStorage.getItem("SNCBE_PENDING_SUBMISSION");
+        return saved ? JSON.parse(saved) : {};
+    } catch (error) {
+        console.error("Unable to read pending submission:", error);
+        return {};
+    }
+}
 
-const finalScore = Number(localStorage.getItem("examScore") || localStorage.getItem("score") || 0);
-const totalItems = Number(localStorage.getItem("examTotal") || localStorage.getItem("total") || 0);
+const pending = getPendingSubmission();
+
+const studentName =
+    localStorage.getItem("studentName") ||
+    pending.studentName ||
+    "-";
+
+const section =
+    localStorage.getItem("section") ||
+    pending.section ||
+    "-";
+
+const subject =
+    localStorage.getItem("examSubject") ||
+    localStorage.getItem("subject") ||
+    pending.subject ||
+    "-";
+
+const teacher =
+    localStorage.getItem("subjectTeacher") ||
+    pending.subjectTeacher ||
+    "-";
+
+const savedScore = localStorage.getItem("examScore");
+const fallbackScore = localStorage.getItem("score");
+
+const savedTotal = localStorage.getItem("examTotal");
+const fallbackTotal = localStorage.getItem("total");
+
+const finalScore = Number(
+    savedScore !== null ? savedScore :
+    fallbackScore !== null ? fallbackScore :
+    pending.score || 0
+);
+
+const totalItems = Number(
+    savedTotal !== null ? savedTotal :
+    fallbackTotal !== null ? fallbackTotal :
+    pending.total || 0
+);
 
 const percentage = totalItems > 0
     ? (finalScore / totalItems) * 100
@@ -164,8 +211,11 @@ document.getElementById("percentage").textContent =
 const statusElement = document.getElementById("status");
 
 if (totalItems > 0) {
-    statusElement.textContent = percentage >= 75 ? "PASSED" : "FAILED";
-    statusElement.style.color = percentage >= 75 ? "#198754" : "#dc3545";
+    statusElement.textContent =
+        percentage >= 75 ? "PASSED" : "FAILED";
+
+    statusElement.style.color =
+        percentage >= 75 ? "#198754" : "#dc3545";
 } else {
     statusElement.textContent = "RESULT NOT AVAILABLE";
     statusElement.style.color = "#dc3545";
