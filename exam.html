@@ -46,7 +46,6 @@ h1 {
     border-radius: 8px;
     margin-bottom: 20px;
     line-height: 1.8;
-    overflow-wrap: anywhere;
 }
 
 .timer {
@@ -74,7 +73,6 @@ h1 {
     border-left: 5px solid #2196F3;
     border-radius: 6px;
     line-height: 1.7;
-    overflow-wrap: anywhere;
 }
 
 .passage-title {
@@ -88,7 +86,6 @@ h1 {
     padding: 18px;
     margin-bottom: 15px;
     border-radius: 8px;
-    overflow-wrap: anywhere;
 }
 
 .question-number {
@@ -125,7 +122,6 @@ button {
 
 button:disabled {
     background: gray;
-    cursor: not-allowed;
 }
 
 #message {
@@ -152,7 +148,6 @@ button:disabled {
     border-radius: 8px;
     margin-bottom: 15px;
     font-size: 13px;
-    line-height: 1.5;
 }
 
 #resumeNotice {
@@ -236,9 +231,9 @@ button:disabled {
 
 <script>
 
-// =====================================================
-// 1. STUDENT INFORMATION
-// =====================================================
+// ======================================
+// STUDENT INFORMATION
+// ======================================
 
 const studentName = localStorage.getItem("studentName") || "";
 const subject = localStorage.getItem("subject") || "";
@@ -251,9 +246,9 @@ document.getElementById("subjectTeacher").textContent = subjectTeacher;
 document.getElementById("section").textContent = section;
 
 
-// =====================================================
-// 2. EXAMINATION SETTINGS
-// =====================================================
+// ======================================
+// EXAMINATION SETTINGS
+// ======================================
 
 let examQuestions = [];
 let examDuration = 90;
@@ -272,9 +267,9 @@ let examSession = null;
 const MAX_WARNINGS = 3;
 
 
-// =====================================================
-// 3. SUBJECT FILES AND TIMER CONFIGURATION
-// =====================================================
+// ======================================
+// SUBJECT FILES AND TIMER CONFIGURATION
+// ======================================
 
 const subjectFiles = {
 
@@ -302,7 +297,31 @@ const subjectFiles = {
         minutes: 45
     },
 
+    "MAPEH 10 - MUSIC AND ARTS": {
+        file: "js/music_arts10.js",
+        variable: "MUSICARTS10",
+        minutes: 45
+    },
+
+    "MUSIC AND ARTS": {
+        file: "js/music_arts10.js",
+        variable: "MUSICARTS10",
+        minutes: 45
+    },
+
     "PE AND HEALTH 10": {
+        file: "js/pe_health10.js",
+        variable: "PEHEALTH10",
+        minutes: 45
+    },
+
+    "MAPEH 10 - PE AND HEALTH": {
+        file: "js/pe_health10.js",
+        variable: "PEHEALTH10",
+        minutes: 45
+    },
+
+    "PE AND HEALTH": {
         file: "js/pe_health10.js",
         variable: "PEHEALTH10",
         minutes: 45
@@ -311,13 +330,13 @@ const subjectFiles = {
 };
 
 
-// =====================================================
-// 4. VALIDATE STUDENT INFORMATION
-// =====================================================
+// ======================================
+// VALIDATE STUDENT INFORMATION
+// ======================================
 
-if (!studentName || !subject || !section || !subjectTeacher) {
+if (!studentName || !subject || !section) {
 
-    alert("Student information is incomplete. Please start again.");
+    alert("Student information missing. Please start again.");
     window.location.replace("index.html");
 
 } else {
@@ -327,9 +346,9 @@ if (!studentName || !subject || !section || !subjectTeacher) {
 }
 
 
-// =====================================================
-// 5. RANDOMIZER
-// =====================================================
+// ======================================
+// RANDOMIZER
+// ======================================
 
 function shuffleArray(array) {
 
@@ -349,9 +368,9 @@ function shuffleArray(array) {
 }
 
 
-// =====================================================
-// 6. NORMALIZE PASSAGE TEXT
-// =====================================================
+// ======================================
+// NORMALIZE PASSAGE TEXT
+// ======================================
 
 function normalizePassage(passage) {
 
@@ -362,42 +381,30 @@ function normalizePassage(passage) {
 }
 
 
-// =====================================================
-// 7. SHUFFLE QUESTION GROUPS
-// Questions sharing a passage remain together.
-// =====================================================
+// ======================================
+// SHUFFLE PASSAGE GROUPS
+// ======================================
 
 function shuffleQuestionGroups(database) {
 
     const groups = [];
     const passageGroups = new Map();
 
-    database.forEach((item, originalIndex) => {
+    database.forEach(item => {
 
         const passageKey = normalizePassage(item.passage);
 
-        const preparedItem = {
-            passage: item.passage || "",
-            question: String(item.question),
-            choices: [...item.choices],
-            answer: String(item.answer),
-
-            // Stable identifiers based on original database order.
-            itemNumber: Number(item.itemNumber || originalIndex + 1),
-            itemId: String(item.itemId || ("ITEM-" + (originalIndex + 1)))
-        };
-
         if (passageKey === "") {
 
-            groups.push([preparedItem]);
+            groups.push([item]);
 
         } else if (passageGroups.has(passageKey)) {
 
-            passageGroups.get(passageKey).push(preparedItem);
+            passageGroups.get(passageKey).push(item);
 
         } else {
 
-            const newGroup = [preparedItem];
+            const newGroup = [item];
 
             passageGroups.set(passageKey, newGroup);
 
@@ -407,20 +414,20 @@ function shuffleQuestionGroups(database) {
 
     });
 
-    return shuffleArray(groups).flat();
+    const shuffledGroups = shuffleArray(groups);
+
+    return shuffledGroups.flat();
 
 }
 
 
-// =====================================================
-// 8. CREATE NEW STUDENT SESSION
-// =====================================================
+// ======================================
+// CREATE STUDENT EXAM SESSION
+// ======================================
 
 function createNewSession(database) {
 
     const randomizedQuestions = shuffleQuestionGroups(database);
-
-    const now = Date.now();
 
     examSession = {
 
@@ -431,24 +438,26 @@ function createNewSession(database) {
 
         questions: randomizedQuestions.map(item => {
 
+            const originalIndex = database.indexOf(item);
+            const itemNumber = originalIndex >= 0 ? originalIndex + 1 : 0;
+
             return {
-                passage: item.passage,
+                itemId: item.itemId || item.id || ("ITEM-" + itemNumber),
+                itemNumber: itemNumber,
+                passage: item.passage || "",
                 question: item.question,
                 choices: shuffleArray(item.choices),
-                answer: item.answer,
-                itemNumber: item.itemNumber,
-                itemId: item.itemId
+                answer: item.answer
             };
 
         }),
 
         answers: {},
-
         warnings: 0,
         flaggedForReview: false,
 
-        startedAt: now,
-        deadline: now + (examDuration * 60 * 1000),
+        startedAt: Date.now(),
+        deadline: Date.now() + (examDuration * 60 * 1000),
 
         status: "in_progress"
 
@@ -459,13 +468,11 @@ function createNewSession(database) {
 }
 
 
-// =====================================================
-// 9. SAVE EXAM SESSION LOCALLY
-// =====================================================
+// ======================================
+// SAVE EXAM SESSION
+// ======================================
 
 function saveSession() {
-
-    if (!examSession) return;
 
     try {
 
@@ -483,8 +490,6 @@ function saveSession() {
 
     } catch (error) {
 
-        console.error("Autosave error:", error);
-
         const saveStatus = document.getElementById("saveStatus");
 
         if (saveStatus) {
@@ -497,9 +502,9 @@ function saveSession() {
 }
 
 
-// =====================================================
-// 10. RESTORE SAVED SESSION
-// =====================================================
+// ======================================
+// LOAD SAVED SESSION
+// ======================================
 
 function restoreSession(database) {
 
@@ -520,19 +525,32 @@ function restoreSession(database) {
             const validSession =
                 Array.isArray(parsed.questions) &&
                 parsed.questions.length === database.length &&
-                parsed.status === "in_progress" &&
-                parsed.deadline &&
-                Array.isArray(parsed.questions) &&
-                parsed.questions.every(item =>
-                    item.question &&
-                    Array.isArray(item.choices) &&
-                    item.choices.length === 4 &&
-                    item.choices.includes(item.answer)
-                );
+                parsed.status === "in_progress";
 
             if (sameStudent && validSession) {
 
                 examSession = parsed;
+
+                examSession.questions.forEach((item, index) => {
+
+                    if (!item.itemNumber || !item.itemId) {
+
+                        const originalIndex = database.findIndex(
+                            bankItem => bankItem.question === item.question
+                        );
+
+                        const stableNumber = originalIndex >= 0
+                            ? originalIndex + 1
+                            : index + 1;
+
+                        item.itemNumber = item.itemNumber || stableNumber;
+                        item.itemId = item.itemId || ("ITEM-" + stableNumber);
+
+                    }
+
+                });
+
+                saveSession();
 
                 document.getElementById("resumeNotice").style.display =
                     "block";
@@ -556,9 +574,9 @@ function restoreSession(database) {
 }
 
 
-// =====================================================
-// 11. LOAD SELECTED SUBJECT
-// =====================================================
+// ======================================
+// LOAD SELECTED SUBJECT
+// ======================================
 
 function loadExam() {
 
@@ -604,21 +622,15 @@ function loadExam() {
         }
 
         const valid = database.every(item =>
-
             item.question &&
             Array.isArray(item.choices) &&
             item.choices.length === 4 &&
-            item.choices.every(choice => typeof choice === "string") &&
-            typeof item.answer === "string" &&
             item.choices.includes(item.answer)
-
         );
 
         if (!valid) {
 
-            showMessage(
-                "Invalid question format in database. Check the questions and answers."
-            );
+            showMessage("Invalid question format in database.");
 
             return;
 
@@ -654,9 +666,9 @@ function loadExam() {
 }
 
 
-// =====================================================
-// 12. ESCAPE HTML CONTENT
-// =====================================================
+// ======================================
+// ESCAPE HTML CONTENT
+// ======================================
 
 function escapeHTML(value) {
 
@@ -677,9 +689,9 @@ function escapeHTML(value) {
 }
 
 
-// =====================================================
-// 13. DISPLAY QUESTIONS
-// =====================================================
+// ======================================
+// DISPLAY QUESTIONS
+// ======================================
 
 function displayQuestions() {
 
@@ -697,7 +709,7 @@ function displayQuestions() {
 
         if (currentPassage !== "") {
 
-            const groupStart = index;
+            let groupStart = index;
             let groupEnd = index;
 
             while (groupEnd + 1 < examQuestions.length) {
@@ -715,11 +727,19 @@ function displayQuestions() {
             const firstNumber = groupStart + 1;
             const lastNumber = groupEnd + 1;
 
-            const instruction =
-                firstNumber === lastNumber
-                    ? "Read the passage and answer Question " + firstNumber + "."
-                    : "Read the passage carefully and answer Questions " +
-                      firstNumber + "–" + lastNumber + ".";
+            let instruction = "";
+
+            if (firstNumber === lastNumber) {
+
+                instruction = "Read the passage and answer Question " +
+                    firstNumber + ".";
+
+            } else {
+
+                instruction = "Read the passage carefully and answer Questions " +
+                    firstNumber + "–" + lastNumber + ".";
+
+            }
 
             container.innerHTML += `
                 <div class="passage">
@@ -759,9 +779,9 @@ function displayQuestions() {
 }
 
 
-// =====================================================
-// 14. CREATE INDIVIDUAL QUESTION HTML
-// =====================================================
+// ======================================
+// CREATE INDIVIDUAL QUESTION HTML
+// ======================================
 
 function createQuestionHTML(item, index) {
 
@@ -795,9 +815,9 @@ function createQuestionHTML(item, index) {
 }
 
 
-// =====================================================
-// 15. AUTOSAVE ANSWER
-// =====================================================
+// ======================================
+// AUTOSAVE ANSWER
+// ======================================
 
 function saveAnswer(questionIndex, choiceIndex) {
 
@@ -810,9 +830,9 @@ function saveAnswer(questionIndex, choiceIndex) {
 }
 
 
-// =====================================================
-// 16. RESTORE PREVIOUS ANSWERS
-// =====================================================
+// ======================================
+// RESTORE PREVIOUS ANSWERS
+// ======================================
 
 function restoreAnswers() {
 
@@ -836,9 +856,9 @@ function restoreAnswers() {
 }
 
 
-// =====================================================
-// 17. START TIMER
-// =====================================================
+// ======================================
+// START TIMER
+// ======================================
 
 function startTimer() {
 
@@ -883,9 +903,9 @@ function startTimer() {
 }
 
 
-// =====================================================
-// 18. UPDATE TIMER DISPLAY
-// =====================================================
+// ======================================
+// UPDATE TIMER DISPLAY
+// ======================================
 
 function updateTimerDisplay() {
 
@@ -905,9 +925,9 @@ function updateTimerDisplay() {
 }
 
 
-// =====================================================
-// 19. TAB SWITCH MONITORING
-// =====================================================
+// ======================================
+// TAB SWITCH MONITORING
+// ======================================
 
 document.addEventListener("visibilitychange", function() {
 
@@ -934,7 +954,9 @@ function recordTabSwitch() {
         Number(examSession.warnings || 0) + 1;
 
     if (examSession.warnings >= MAX_WARNINGS) {
+
         examSession.flaggedForReview = true;
+
     }
 
     saveSession();
@@ -957,7 +979,7 @@ function recordTabSwitch() {
             "Please focus on your examination."
         );
 
-    } else if (count === 3) {
+    } else {
 
         alert(
             "FINAL WARNING\n\n" +
@@ -966,29 +988,69 @@ function recordTabSwitch() {
             "You may continue answering."
         );
 
-    } else {
-
-        alert(
-            "NOTICE\n\n" +
-            "Additional tab switching has been recorded. " +
-            "Your examination remains available for completion."
-        );
-
     }
 
 }
 
 
-// =====================================================
-// 20. WARN BEFORE LEAVING PAGE
-// =====================================================
+// ======================================
+// ANTI-COPYING RESTRICTIONS
+// ======================================
+
+document.addEventListener("selectstart", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("contextmenu", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("copy", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("cut", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("paste", function(event) {
+    event.preventDefault();
+});
+
+document.addEventListener("keydown", function(event) {
+
+    const key = event.key.toLowerCase();
+
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        ["c", "x", "v", "u", "s", "p"].includes(key)
+    ) {
+
+        event.preventDefault();
+
+    }
+
+    if (
+        event.key === "F12" ||
+        (event.ctrlKey && event.shiftKey && ["i", "j", "c"].includes(key))
+    ) {
+
+        event.preventDefault();
+
+    }
+
+});
+
+
+// ======================================
+// WARN BEFORE LEAVING PAGE
+// ======================================
 
 window.addEventListener("beforeunload", function(event) {
 
     if (
         examSession &&
         !examSubmitted &&
-        !isSubmitting &&
         examSession.status === "in_progress"
     ) {
 
@@ -1002,9 +1064,9 @@ window.addEventListener("beforeunload", function(event) {
 });
 
 
-// =====================================================
-// 21. SHOW ERROR MESSAGE
-// =====================================================
+// ======================================
+// SHOW ERROR MESSAGE
+// ======================================
 
 function showMessage(text) {
 
@@ -1013,9 +1075,9 @@ function showMessage(text) {
 }
 
 
-// =====================================================
-// 22. MANUAL SUBMISSION
-// =====================================================
+// ======================================
+// MANUAL SUBMISSION
+// ======================================
 
 function checkAnswers() {
 
@@ -1024,52 +1086,12 @@ function checkAnswers() {
 }
 
 
-// =====================================================
-// 23. PREPARE ITEM-LEVEL ANSWERS
-// =====================================================
+// ======================================
+// SUBMIT EXAMINATION
+// GOOGLE SHEETS FORM POST INTEGRATION
+// ======================================
 
-function prepareAnswerDetails() {
-
-    return examQuestions.map((item, index) => {
-
-        const selectedChoiceIndex = examSession.answers[index];
-
-        const selectedAnswer =
-            selectedChoiceIndex === undefined
-                ? ""
-                : item.choices[selectedChoiceIndex];
-
-        return {
-
-            itemNumber: Number(item.itemNumber || index + 1),
-
-            itemId: String(
-                item.itemId || ("ITEM-" + (item.itemNumber || index + 1))
-            ),
-
-            passage: item.passage || "",
-
-            question: item.question,
-
-            choices: item.choices,
-
-            selectedAnswer: selectedAnswer,
-
-            correctAnswer: item.answer
-
-        };
-
-    });
-
-}
-
-
-// =====================================================
-// 24. SUBMIT EXAMINATION
-// GOOGLE SHEETS INTEGRATION
-// =====================================================
-
-async function submitExam(autoSubmit) {
+function submitExam(autoSubmit) {
 
     if (
         examQuestions.length === 0 ||
@@ -1092,24 +1114,12 @@ async function submitExam(autoSubmit) {
 
         });
 
-        if (unanswered.length > 0) {
+        const message = unanswered.length > 0
+            ? "You have " + unanswered.length +
+              " unanswered questions. Submit anyway?"
+            : "Are you sure you want to submit your examination?";
 
-            const confirmSubmit = confirm(
-                "You have " + unanswered.length +
-                " unanswered questions. Submit anyway?"
-            );
-
-            if (!confirmSubmit) return;
-
-        } else {
-
-            const confirmSubmit = confirm(
-                "Are you sure you want to submit your examination?"
-            );
-
-            if (!confirmSubmit) return;
-
-        }
+        if (!confirm(message)) return;
 
     }
 
@@ -1125,6 +1135,8 @@ async function submitExam(autoSubmit) {
     document.getElementById("saveStatus").textContent =
         "Preparing examination results...";
 
+    // CALCULATE SCORE
+
     let score = 0;
 
     examQuestions.forEach((item, index) => {
@@ -1135,17 +1147,37 @@ async function submitExam(autoSubmit) {
             selectedChoiceIndex !== undefined &&
             item.choices[selectedChoiceIndex] === item.answer
         ) {
-
             score++;
-
         }
 
     });
 
-    // Prepare all item responses.
-    const answerDetails = prepareAnswerDetails();
+    // PREPARE ANSWER DETAILS
 
-    // Save final examination information locally.
+    const answerDetails = examQuestions.map((item, index) => {
+
+        const selectedChoiceIndex = examSession.answers[index];
+
+        const selectedAnswer = selectedChoiceIndex === undefined
+            ? ""
+            : item.choices[selectedChoiceIndex];
+
+        return {
+            itemNumber: item.itemNumber || index + 1,
+            itemId: String(
+                item.itemId || ("ITEM-" + (item.itemNumber || index + 1))
+            ),
+            passage: item.passage || "",
+            question: item.question,
+            choices: item.choices,
+            selectedAnswer: selectedAnswer,
+            correctAnswer: item.answer
+        };
+
+    });
+
+    // SAVE RESULT INFORMATION LOCALLY
+
     localStorage.setItem("score", String(score));
     localStorage.setItem("total", String(examQuestions.length));
 
@@ -1163,98 +1195,105 @@ async function submitExam(autoSubmit) {
         examSession.flaggedForReview ? "YES" : "NO"
     );
 
-    // Update session.
-    examSession.status = "submitted";
-    examSession.submittedAt = Date.now();
-    examSession.finalScore = score;
+    // PREPARE GOOGLE SHEETS DATA
 
-    saveSession();
-
-    // Complete submission object.
     const resultData = {
-
         studentName: studentName,
-
         subject: subject,
-
         section: section,
-
         subjectTeacher: subjectTeacher,
-
         score: score,
-
         total: examQuestions.length,
-
         warnings: Number(examSession.warnings || 0),
-
-        flaggedForReview:
-            examSession.flaggedForReview ? "YES" : "NO",
-
+        flaggedForReview: examSession.flaggedForReview ? "YES" : "NO",
         answerDetails: answerDetails
-
     };
 
-    // Preserve a local copy of the submitted data
-    // so it can be reviewed if network delivery fails.
+    // KEEP A LOCAL BACKUP UNTIL SUBMISSION IS VERIFIED
+
     localStorage.setItem(
         "SNCBE_PENDING_SUBMISSION",
         JSON.stringify(resultData)
     );
 
-    // Send data to Google Apps Script.
-    try {
+    document.getElementById("saveStatus").textContent =
+        "Sending examination results to the database...";
 
-        await fetch(APPS_SCRIPT_URL, {
+    // CREATE HIDDEN IFRAME
 
-            method: "POST",
+    const frameName = "sncbeSubmissionFrame";
+    const iframe = document.createElement("iframe");
 
-            mode: "no-cors",
+    iframe.name = frameName;
+    iframe.style.display = "none";
 
-            headers: {
-                "Content-Type": "text/plain;charset=utf-8"
-            },
+    // CREATE FORM POST
 
-            body: JSON.stringify(resultData)
+    const form = document.createElement("form");
 
-        });
+    form.method = "POST";
+    form.action = APPS_SCRIPT_URL;
+    form.target = frameName;
+    form.enctype = "application/x-www-form-urlencoded";
+    form.style.display = "none";
 
-        document.getElementById("saveStatus").textContent =
-            "Submission request sent. Opening result page...";
+    const payload = document.createElement("input");
 
-        // no-cors does not expose the server's actual response.
-        // Database saving must still be verified in Google Sheets.
+    payload.type = "hidden";
+    payload.name = "payload";
+    payload.value = JSON.stringify(resultData);
+
+    form.appendChild(payload);
+
+    let formSubmitted = false;
+    let responseLoaded = false;
+
+    // THE FIRST IFRAME LOAD IS ITS INITIAL BLANK PAGE.
+    // THE SECOND LOAD IS THE APPS SCRIPT RESPONSE.
+
+    iframe.onload = function() {
+
+        if (!formSubmitted) {
+
+            formSubmitted = true;
+
+            form.submit();
+
+            return;
+
+        }
+
+        if (responseLoaded) return;
+
+        responseLoaded = true;
 
         examSubmitted = true;
-
-        window.location.replace("result.html");
-
-    } catch (error) {
-
-        console.error("Database submission error:", error);
-
         isSubmitting = false;
 
-        examSession.status = "in_progress";
-
-        delete examSession.submittedAt;
-        delete examSession.finalScore;
+        examSession.status = "submitted";
+        examSession.submittedAt = Date.now();
+        examSession.finalScore = score;
 
         saveSession();
 
-        submitButton.disabled = false;
-        submitButton.textContent = "RETRY SUBMISSION";
-
         document.getElementById("saveStatus").textContent =
-            "Unable to send result. Check your internet connection and retry.";
+            "Submission request processed. Opening result page...";
 
-        alert(
-            "Your result could not be sent. " +
-            "Please check your internet connection and retry."
-        );
+        window.location.replace("result.html");
 
-    }
+    };
+
+    // ADD ELEMENTS TO PAGE
+
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
 
 }
+
+
+// ======================================
+// END OF EXAMINATION SCRIPT
+// ======================================
 
 </script>
 
