@@ -1088,7 +1088,7 @@ function checkAnswers() {
 
 // ======================================
 // SUBMIT EXAMINATION
-// GOOGLE SHEETS FORM POST INTEGRATION
+// GOOGLE SHEETS FETCH INTEGRATION
 // ======================================
 
 function submitExam(autoSubmit) {
@@ -1133,7 +1133,8 @@ function submitExam(autoSubmit) {
     submitButton.textContent = "SUBMITTING RESULTS...";
 
     document.getElementById("saveStatus").textContent =
-        "Preparing examination results...";
+        "Calculating and saving your examination score...";
+
 
     // CALCULATE SCORE
 
@@ -1151,6 +1152,7 @@ function submitExam(autoSubmit) {
         }
 
     });
+
 
     // PREPARE ANSWER DETAILS
 
@@ -1176,24 +1178,27 @@ function submitExam(autoSubmit) {
 
     });
 
+
     // SAVE RESULT INFORMATION LOCALLY
 
     localStorage.setItem("score", String(score));
     localStorage.setItem("total", String(examQuestions.length));
 
+    // These are the exact keys read by result.html.
+    localStorage.setItem("examScore", String(score));
+    localStorage.setItem("examTotal", String(examQuestions.length));
+
     localStorage.setItem("examSubject", subject);
     localStorage.setItem("examSection", section);
     localStorage.setItem("examSubjectTeacher", subjectTeacher);
 
-    localStorage.setItem(
-        "examWarnings",
-        String(examSession.warnings || 0)
-    );
+    localStorage.setItem("examWarnings", String(examSession.warnings || 0));
 
     localStorage.setItem(
         "examFlaggedForReview",
         examSession.flaggedForReview ? "YES" : "NO"
     );
+
 
     // PREPARE GOOGLE SHEETS DATA
 
@@ -1209,84 +1214,121 @@ function submitExam(autoSubmit) {
         answerDetails: answerDetails
     };
 
-    // KEEP A LOCAL BACKUP UNTIL SUBMISSION IS VERIFIED
+
+    // KEEP A LOCAL BACKUP
 
     localStorage.setItem(
         "SNCBE_PENDING_SUBMISSION",
         JSON.stringify(resultData)
     );
 
+
+    // MARK EXAMINATION AS SUBMITTED LOCALLY
+
+    examSubmitted = true;
+
+    examSession.status = "submitted";
+    examSession.submittedAt = Date.now();
+    examSession.finalScore = score;
+
+    saveSession();
+
+
+    // UPDATE SCREEN
+
     document.getElementById("saveStatus").textContent =
-        "Sending examination results to the database...";
+        "Your score is ready. Sending your results to the database...";
 
-    // CREATE HIDDEN IFRAME
 
-    const frameName = "sncbeSubmissionFrame";
-    const iframe = document.createElement("iframe");
+    // REDIRECT SAFEGUARD
+    // The student should not remain stuck on the submission screen.
 
-    iframe.name = frameName;
-    iframe.style.display = "none";
+    let redirected = false;
 
-    // CREATE FORM POST
+    function finishAndRedirect() {
 
-    const form = document.createElement("form");
+        if (redirected) return;
 
-    form.method = "POST";
-    form.action = APPS_SCRIPT_URL;
-    form.target = frameName;
-    form.enctype = "application/x-www-form-urlencoded";
-    form.style.display = "none";
-
-    const payload = document.createElement("input");
-
-    payload.type = "hidden";
-    payload.name = "payload";
-    payload.value = JSON.stringify(resultData);
-
-    form.appendChild(payload);
-
-    let formSubmitted = false;
-    let responseLoaded = false;
-
-    // THE FIRST IFRAME LOAD IS ITS INITIAL BLANK PAGE.
-    // THE SECOND LOAD IS THE APPS SCRIPT RESPONSE.
-
-    iframe.onload = function() {
-
-        if (!formSubmitted) {
-
-            formSubmitted = true;
-
-            form.submit();
-
-            return;
-
-        }
-
-        if (responseLoaded) return;
-
-        responseLoaded = true;
-
-        examSubmitted = true;
-        isSubmitting = false;
-
-        examSession.status = "submitted";
-        examSession.submittedAt = Date.now();
-        examSession.finalScore = score;
-
-        saveSession();
+        redirected = true;
 
         document.getElementById("saveStatus").textContent =
-            "Submission request processed. Opening result page...";
+            "Your examination has been submitted. Opening your result...";
 
         window.location.replace("result.html");
 
-    };
+    }
 
-    // ADD ELEMENTS TO PAGE
 
-    document.body.appendChild(iframe);
-    document.body.appendChild(form);
+    // SEND DATA TO GOOGLE APPS SCRIPT
+    // URLSearchParams sends the payload as a form-encoded field.
+    // This matches the Apps Script e.parameter.payload parser.
+
+    const formData = new URLSearchParams();
+
+    formData.append("payload", JSON.stringify(resultData));
+
+    let requestPromise;
+
+    try {
+
+        requestPromise = fetch(APPS_SCRIPT_URL, {
+
+            method: "POST",
+            mode: "no-cors",
+            cache: "no-store",
+            body: formData
+
+        });
+
+    } catch (error) {
+
+        console.error("Submission request error:", error);
+
+        finishAndRedirect();
+
+        return;
+
+    }
+
+
+    // Redirect when the request finishes.
+    // A no-cors response cannot be inspected by the browser.
+
+    requestPromise
+        .then(function() {
+
+            console.log(
+                "Submission request completed. Response is not readable in no-cors mode."
+            );
+
+            finishAndRedirect();
+
+        })
+        .catch(function(error) {
+
+            console.error("Submission request failed:", error);
+
+            finishAndRedirect();
+
+        });
+
+
+    // SAFETY TIMEOUT:
+    // Even if the request hangs, display the locally saved score.
+
+    setTimeout(function() {
+
+        if (!redirected) {
+
+            console.warn(
+                "Submission request timed out. Showing the locally saved result."
+            );
+
+            finishAndRedirect();
+
+        }
+
+    }, 15000);
 
 }
 
